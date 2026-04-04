@@ -36,15 +36,13 @@ const Home = ({ navigation }) => {
     const fetchdata = async () => {
       try {
         if (selected === 0) {
-          const allcatagory = await axios.get(
-            'https://fakestoreapi.com/products',
-          );
+
 
           const catagaryMcloths = await axios.get(
-            "https://fakestoreapi.com/products/category/men's clothing",
+            "https://dummyjson.com/products/category/mens-shirts",
           );
           const catagaryWcloths = await axios.get(
-            "https://fakestoreapi.com/products/category/women's clothing",
+            "https://dummyjson.com/products/category/womens-dresses",
           );
           const catagorymenshoes = await axios.get(
             'https://dummyjson.com/products/category/mens-shoes',
@@ -55,22 +53,22 @@ const Home = ({ navigation }) => {
           );
 
           setdata([
-            ...allcatagory.data,
-            ...catagaryMcloths.data,
-            ...catagaryWcloths.data,
-            ...catagorymenshoes.data.products,
-            ...catagorywomenshoes.data.products,
+            ...catagaryMcloths?.data?.products,
+            ...catagaryWcloths?.data?.products,
+            ...catagorymenshoes?.data?.products,
+            ...catagorywomenshoes?.data?.products,
           ]);
         } else if (selected === 1) {
           const men = await axios.get(
-            "https://fakestoreapi.com/products/category/men's clothing",
+            "https://dummyjson.com/products/category/mens-shirts",
           );
-
+          ;
           const women = await axios.get(
-            "https://fakestoreapi.com/products/category/women's clothing",
+            "https://dummyjson.com/products/category/womens-dresses",
+
           );
 
-          setdata([...men.data, ...women.data]);
+          setdata([...men?.data?.products, ...women?.data.products]);
         } else if (selected === 2) {
           const menshoes = await axios.get(
             'https://dummyjson.com/products/category/mens-shoes',
@@ -80,7 +78,7 @@ const Home = ({ navigation }) => {
             'https://dummyjson.com/products/category/womens-shoes',
           );
 
-          setdata([...menshoes.data.products, ...womenshoes.data.products]);
+          setdata([...menshoes?.data?.products, ...womenshoes?.data?.products]);
         } else if (selected === 3) {
           const electronics = await axios.get(
             'https://dummyjson.com/products/category/smartphones',
@@ -96,7 +94,7 @@ const Home = ({ navigation }) => {
             'https://dummyjson.com/products/category/kitchen-accessories',
           );
 
-          setdata([...furniture.data.products, ...homeapp.data.products]);
+          setdata([...furniture?.data?.products, ...homeapp?.data?.products]);
         }
       } catch (error) {
         console.log(error);
@@ -109,15 +107,15 @@ const Home = ({ navigation }) => {
     name.length === 0
       ? data
       : data.filter(item =>
-          item.title.toLowerCase().includes(name.toLowerCase()),
-        );
+        item.title.toLowerCase().includes(name.toLowerCase()),
+      );
+
 
   const addwishlist = (item) => {
-    const data =  dispatchdata(AddWishlistItem({ userId: selector.id, item }));
-   
+    const data = dispatchdata(AddWishlistItem({ userId: selector.id, item }));
+
 
     alert('item Added to wishlist');
-  console.log("wishlist" ,data)
 
   };
 

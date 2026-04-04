@@ -20,48 +20,48 @@ const signup = ({ navigation }) => {
   const [confirmpassword, setconfirmpassword] = useState('');
   const [checkmark, setcheckmark] = useState(false);
   const dispatch = useDispatch();
+const button = () => {
+  if (!name || !email || !Password || !confirmpassword) {
+    alert('Enter fields first');
+    return;
+  }
 
-  const button = () => {
-    if (!name || !email || !Password || !confirmpassword) {
-      alert('Enter fields first');
-      return;
-    }
+  if (!email.includes('@gmail.com')) {
+    alert('Please enter valid email');
+    return;
+  }
 
-    if (!email.includes('@gmail.com')) {
-      alert('Please enter valid email');
-      return;
-    }
+  if (Password.length < 6) {
+    alert('Password must be at least 6 characters');
+    return;
+  }
 
-    if (Password.length < 6) {
-      alert('Password must be at least 6 characters');
-      return;
-    }
+  if (confirmpassword !== Password) {
+    alert('Passwords must be same');
+    return;
+  }
 
-    if (confirmpassword !== Password) {
-      alert('Passwords must be same');
-      return;
-    }
-    const data = dispatch(
-      signupreducer({
-        name,
-        email,
-        Password,
-        id: Date.now(),
-      }),
-    );
+  if (!checkmark) {
+    alert('Please check Terms & Conditions first');
+    return;
+  }
 
-    alert('Account created successfully');
-    navigation.navigate('login');
-    console.log('data', data);
-  };
-  const checkbutton = () => {
-    if (!name || !email || !Password || !confirmpassword ||checkmark!==true) {
-      alert('Enter Fields First ');
-    } else {
-      setcheckmark(true);
-    }
-  };
+  const data = dispatch(
+    signupreducer({
+      name,
+      email,
+      Password,
+      id: Date.now(),
+    }),
+  );
 
+  alert('Account created successfully');
+  console.log('data', data);
+  navigation.navigate('login');
+};
+ const checkbutton = () => {
+  setcheckmark(!checkmark);
+};
   return (
     <View style={styles.container}>
       <View style={styles.topview}>

@@ -14,29 +14,48 @@ import {
 } from 'react-native-responsive-screen';
 import { useDispatch, useSelector } from 'react-redux';
 import { addorder } from '../redux/slice/orderhistory';
+import { decreaseqty, increaseqty } from '../redux/slice/cartslice';
 
 const Checkout = ({ route, navigation }) => {
   const { item } = route.params;
   const [changeadd, setchangeadd] = useState(false);
   const [address, setaddress] = useState('Insert Address');
   const [selectcatagory, setselectcatagory] = useState('cod');
-  const dispatch = useDispatch();
-  const selector = useSelector(state => state.authentication.currentlogin);
 
-  const placeorderbutton = (item) => {
-  
-    if (address=="Insert Address") {
-      alert("Enter Valid Address")
-    }
-    else{const data =   dispatch(
-       addorder({
-        userid: selector?.id,
-        items: item,
-      }),
+  const dispatch = useDispatch();
+  const user = useSelector(state => state.authentication.currentlogin);
+
+  // Redux se current cart item ko reactive track karo
+  const currentCartItem = useSelector(state => {
+    const cartitem = state.cartdata.cartitem[user?.id] || [];
+    return cartitem.find(
+      p => p.id === item.id && p.size === item.size && p.color === item.color
     );
-    alert ("order placed")
-  console.log("order" , data)
-  };}
+  });
+
+  const increment = () => {
+    dispatch(increaseqty({ userId: user.id, item }));
+  };
+
+  const decrement = () => {
+    dispatch(decreaseqty({ userId: user.id, item }));
+  };
+
+  const placeorderbutton = () => {
+    if (address === "Insert Address") {
+      alert("Enter Valid Address");
+    } else {
+      const data = dispatch(
+        addorder({
+          userid: user?.id,
+          items: item,
+        })
+      );
+      alert("Order Placed");
+      console.log("Order Data:", data);
+    }
+  };
+
   return (
     <View style={styles.container}>
       <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
@@ -45,22 +64,25 @@ const Checkout = ({ route, navigation }) => {
             source={{ uri: item?.image || item?.thumbnail }}
             style={styles.image}
           />
-
           <View style={styles.detailBox}>
             <Text numberOfLines={1} style={styles.title}>
               {item.title}
             </Text>
-
             <Text style={styles.meta}>
               Size: {item.size} | Color: {item.color}
             </Text>
-
             <Text style={styles.price}>Rs {item.price}</Text>
 
             <View style={styles.qtyBox}>
-              <Text style={styles.qtyBtn}>−</Text>
-              <Text style={styles.qtyText}>1</Text>
-              <Text style={styles.qtyBtn}>+</Text>
+              <TouchableOpacity onPress={decrement}>
+                <Text style={styles.qtyBtn}>−</Text>
+              </TouchableOpacity>
+
+              <Text style={styles.qtyText}>{currentCartItem?.quantity || 1}</Text>
+
+              <TouchableOpacity onPress={increment}>
+                <Text style={styles.qtyBtn}>+</Text>
+              </TouchableOpacity>
             </View>
           </View>
         </View>
@@ -68,53 +90,29 @@ const Checkout = ({ route, navigation }) => {
         <View style={styles.section}>
           <View style={styles.row}>
             <Text style={styles.sectionTitle}>Delivery Address</Text>
-            <TouchableOpacity
-              onPress={() => {
-                setchangeadd(!changeadd);
-              }}
-            >
+            <TouchableOpacity onPress={() => setchangeadd(!changeadd)}>
               <Text style={styles.change}>Change</Text>
             </TouchableOpacity>
           </View>
 
-          {changeadd === true ? (
-            <View
-              style={{
-                backgroundColor: '#fff',
-                paddingHorizontal: 10,
-                borderRadius: 12,
-                flex: 1,
-                elevation: 2,
-                flexDirection: 'row',
-                alignItems: 'center',
-              }}
-            >
+          {changeadd && (
+            <View style={styles.addressInputBox}>
               <TextInput
-                placeholder="insert Address here"
+                placeholder="Insert Address here"
                 onChangeText={setaddress}
-                style={{
-                  height: 45,
-                  flex: 1, color :"#554e4e",
-                }}
+                style={styles.textInput}
               />
-
-              <TouchableOpacity
-                onPress={() => {
-                  setchangeadd(false);
-                }}
-              >
+              <TouchableOpacity onPress={() => setchangeadd(false)}>
                 <Image
                   source={require('../assets/add.png')}
-                  style={{
-                    width: wp('5%'),
-                    height: hp('2%'),
-                    tintColor: 'black',
-                  }}
+                  style={styles.addIcon}
                 />
               </TouchableOpacity>
             </View>
-          ) : null}
-          <Text style={styles.address}>   {address ? address : 'No address added'}</Text>
+          )}
+          <Text style={styles.address}>
+            {address ? address : 'No address added'}
+          </Text>
         </View>
 
         <View style={styles.section}>
@@ -122,16 +120,13 @@ const Checkout = ({ route, navigation }) => {
 
           <TouchableOpacity
             style={
-              selectcatagory === 'cod'
-                ? styles.paymentActive
-                : styles.paymentBox
+              selectcatagory === 'cod' ? styles.paymentActive : styles.paymentBox
             }
-            onPress={() => {
-              setselectcatagory('cod');
-            }}
+            onPress={() => setselectcatagory('cod')}
           >
             <Text style={styles.paymentText}>Cash on Delivery</Text>
           </TouchableOpacity>
+
           <TouchableOpacity
             style={
               selectcatagory === 'online'
@@ -139,8 +134,8 @@ const Checkout = ({ route, navigation }) => {
                 : styles.paymentBox
             }
             onPress={() => {
-              setselectcatagory('online'),
-                navigation.navigate('PaymentAddress', { item });
+              setselectcatagory('online');
+              navigation.navigate('PaymentAddress', { item });
             }}
           >
             <Text style={styles.paymentText}>Online Payment</Text>
@@ -175,12 +170,7 @@ const Checkout = ({ route, navigation }) => {
           <Text style={styles.total}>Rs {item.price}</Text>
         </View>
 
-        <TouchableOpacity
-          style={styles.orderBtn}
-          onPress={() => {
-            placeorderbutton (item);
-          }}
-        >
+        <TouchableOpacity style={styles.orderBtn} onPress={placeorderbutton}>
           <Text style={styles.btnText}>Place Order</Text>
         </TouchableOpacity>
       </View>
@@ -191,11 +181,7 @@ const Checkout = ({ route, navigation }) => {
 export default Checkout;
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F4F6F8',
-  },
-
+  container: { flex: 1, backgroundColor: '#F4F6F8' },
   card: {
     flexDirection: 'row',
     backgroundColor: '#fff',
@@ -204,37 +190,11 @@ const styles = StyleSheet.create({
     margin: 10,
     elevation: 4,
   },
-
-  image: {
-    width: wp('25%'),
-    height: hp('12%'),
-    resizeMode: 'contain',
-  },
-
-  detailBox: {
-    flex: 1,
-    marginLeft: 10,
-    justifyContent: 'space-between',
-  },
-
-  title: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#111',
-  },
-
-  meta: {
-    fontSize: 12,
-    color: '#666',
-    marginVertical: 4,
-  },
-
-  price: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#FF7A00',
-  },
-
+  image: { width: wp('25%'), height: hp('12%'), resizeMode: 'contain' },
+  detailBox: { flex: 1, marginLeft: 10, justifyContent: 'space-between' },
+  title: { fontSize: 15, fontWeight: '700', color: '#111' },
+  meta: { fontSize: 12, color: '#666', marginVertical: 4 },
+  price: { fontSize: 16, fontWeight: 'bold', color: '#FF7A00' },
   qtyBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -245,17 +205,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
-
-  qtyBtn: {
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-
-  qtyText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-
+  qtyBtn: { fontSize: 18, fontWeight: 'bold' },
+  qtyText: { fontSize: 14, fontWeight: '600' },
   section: {
     backgroundColor: '#fff',
     padding: 12,
@@ -264,37 +215,11 @@ const styles = StyleSheet.create({
     marginTop: 10,
     elevation: 2,
   },
-
-  sectionTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    marginBottom: 6,
-  },
-
-  address: {
-    color: '#555',
-    fontSize: 13,
-  },
-
-  change: {
-    color: '#FF7A00',
-    fontWeight: '600',
-  },
-
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-
-  paymentBox: {
-    padding: 10,
-    borderRadius: 10,
-    backgroundColor: '#fff',
-
-    borderColor: '#FF7A00',
-    marginTop: 6,
-  },
-
+  sectionTitle: { fontSize: 15, fontWeight: '700', marginBottom: 6 },
+  address: { color: '#555', fontSize: 13 },
+  change: { color: '#FF7A00', fontWeight: '600' },
+  row: { flexDirection: 'row', justifyContent: 'space-between' },
+  paymentBox: { padding: 10, borderRadius: 10, backgroundColor: '#fff', marginTop: 6 },
   paymentActive: {
     padding: 10,
     borderRadius: 10,
@@ -303,23 +228,9 @@ const styles = StyleSheet.create({
     borderColor: '#FF7A00',
     marginTop: 6,
   },
-
-  paymentText: {
-    fontSize: 14,
-  },
-
-  priceRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 6,
-  },
-
-  divider: {
-    height: 1,
-    backgroundColor: '#ddd',
-    marginVertical: 8,
-  },
-
+  paymentText: { fontSize: 14 },
+  priceRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
+  divider: { height: 1, backgroundColor: '#ddd', marginVertical: 8 },
   bottom: {
     position: 'absolute',
     bottom: 0,
@@ -332,17 +243,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     elevation: 10,
   },
-
-  totalLabel: {
-    fontSize: 12,
-    color: '#666',
-  },
-
-  total: {
-    fontSize: 18,
-    fontWeight: '700',
-  },
-
+  totalLabel: { fontSize: 12, color: '#666' },
+  total: { fontSize: 18, fontWeight: '700' },
   orderBtn: {
     backgroundColor: '#FF7A00',
     paddingHorizontal: 25,
@@ -351,10 +253,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     elevation: 5,
   },
-
-  btnText: {
-    color: '#fff',
-    fontWeight: '600',
-    fontSize: 15,
+  btnText: { color: '#fff', fontWeight: '600', fontSize: 15 },
+  addressInputBox: {
+    backgroundColor: '#fff',
+    paddingHorizontal: 10,
+    borderRadius: 12,
+    flex: 1,
+    elevation: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
   },
+  textInput: { height: 45, flex: 1, color: "#554e4e" },
+  addIcon: { width: wp('5%'), height: hp('2%'), tintColor: 'black' },
 });
